@@ -147,6 +147,9 @@ function unwrapArray(json) {
   if (Array.isArray(json?.items)) return json.items;
   if (json?.data && typeof json.data === "object") return [json.data];
   if (json?.player && typeof json.player === "object") return [json.player];
+  if (json && typeof json === "object" && (json.steamId || json.steam_id || json.discordId || json.discord_id || json.name)) {
+    return [json];
+  }
   return [];
 }
 
@@ -171,7 +174,7 @@ app.get("/api/lookup-player", async (req, res) => {
           if (norm) results.push(norm);
         }
       } catch {
-        // Fallback sang /discord-links nếu /players/{steamId} không có
+        // Fallback sang /discord-links hoặc /players?search=
       }
 
       // 2) Nếu chưa có Discord ID, tra thêm /discord-links?steamId=...
@@ -192,11 +195,13 @@ app.get("/api/lookup-player", async (req, res) => {
             }
           }
         } catch {
-          // Bỏ qua nếu endpoint không trả kết quả
+          // Bỏ qua nếu endpoint không có quyền hoặc không trả kết quả
         }
       }
-    } else {
-      // Tìm theo tên nhân vật (bao gồm cả người chơi đang Offline)
+    }
+
+    // 3) Tìm theo /players?online=false&search= (cho tìm theo tên HOẶC fallback khi tìm SteamID64 chưa có kết quả)
+    if (!isSteamId || results.length === 0) {
       const searchJson = await islePilotGet(`/players?online=false&search=${encodeURIComponent(query)}`);
       const items = unwrapArray(searchJson).slice(0, 8);
       for (const raw of items) {
