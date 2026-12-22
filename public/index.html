@@ -229,7 +229,23 @@
       padding: 5px 12px;
       font-size: 12.5px;
       font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .pay-status {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 10px;
       margin-bottom: 12px;
+      background: rgba(249, 115, 22, 0.12);
+      color: #fb923c;
+      border: 1px solid rgba(249, 115, 22, 0.35);
+    }
+    .pay-status.paid {
+      background: rgba(74, 222, 128, 0.14);
+      color: var(--green);
+      border-color: rgba(74, 222, 128, 0.45);
     }
     .info-row {
       display: flex;
@@ -326,6 +342,7 @@
 
       <div id="qrSection" class="hidden">
         <div id="selectedPill" class="selected-pill"></div>
+        <div id="payStatus" class="pay-status">Đang chờ thanh toán qua SePay...</div>
         <div>
           <div class="qr-box">
             <img id="qrImg" alt="Mã QR SePay BIDV" />
@@ -385,9 +402,44 @@
     const qrPlaceholder = document.getElementById("qrPlaceholder");
     const qrSection = document.getElementById("qrSection");
     const selectedPill = document.getElementById("selectedPill");
+    const payStatus = document.getElementById("payStatus");
     const qrImg = document.getElementById("qrImg");
     const amountLabel = document.getElementById("amountLabel");
     const desLabel = document.getElementById("desLabel");
+    let pollTimer = null;
+    let baselineTxId = null;
+
+    async function startPaymentPolling(discordId) {
+      if (pollTimer) clearInterval(pollTimer);
+      baselineTxId = null;
+      payStatus.textContent = "Đang chờ thanh toán qua SePay...";
+      payStatus.classList.remove("paid");
+
+      try {
+        const initRes = await fetch(`/api/payment-status?discordId=${encodeURIComponent(discordId)}`);
+        if (initRes.ok) {
+          const initData = await initRes.json();
+          if (initData.payments && initData.payments.length > 0) {
+            baselineTxId = initData.payments[0].txId;
+          }
+        }
+      } catch {}
+
+      pollTimer = setInterval(async () => {
+        if (!selectedPlayer || selectedPlayer.discordId !== discordId) return;
+        try {
+          const res = await fetch(`/api/payment-status?discordId=${encodeURIComponent(discordId)}`);
+          if (!res.ok) return;
+          const data = await res.json();
+          const latest = data.payments && data.payments[0];
+          if (latest && latest.txId !== baselineTxId) {
+            payStatus.textContent = `✅ Thanh toán thành công ${latest.pkgName} (${Number(latest.amount).toLocaleString("vi-VN")}đ)!`;
+            payStatus.classList.add("paid");
+            clearInterval(pollTimer);
+          }
+        } catch {}
+      }, 5000);
+    }
 
     function updateQR() {
       amountLabel.textContent = selectedAmount.toLocaleString("vi-VN") + " đ";
@@ -416,6 +468,7 @@
       searchMsg.textContent = `Đã chọn ${player.name} (Discord ID: ${player.discordId}).`;
       searchMsg.className = "search-msg ok";
       updateQR();
+      startPaymentPolling(player.discordId);
     }
 
     searchForm.addEventListener("submit", async (e) => {
