@@ -364,7 +364,7 @@ app.get("/api/config", (req, res) => {
   res.json({
     bankCode: process.env.SEPAY_BANK_CODE || "BIDV",
     bankDisplay: process.env.SEPAY_BANK_DISPLAY || "BIDV",
-    accountNumber: process.env.SEPAY_ACCOUNT_NUMBER || "8900395849",
+    accountNumber: process.env.SEPAY_ACCOUNT_NUMBER || "96247190204SINH",
     accountOwner: process.env.SEPAY_ACCOUNT_OWNER || "LUONG KHANH SINH",
     packages: VIP_PACKAGES,
     discordOAuthEnabled: isDiscordOAuthEnabled(),

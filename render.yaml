@@ -17,7 +17,7 @@ services:
       - key: SEPAY_BANK_DISPLAY
         value: BIDV
       - key: SEPAY_ACCOUNT_NUMBER
-        value: "8900395849"
+        value: "96247190204SINH"
       - key: SEPAY_ACCOUNT_OWNER
         value: LUONG KHANH SINH
       - key: SESSION_SECRET
