@@ -1,0 +1,16 @@
+{
+  "name": "dino-chill-sepay-oauth",
+  "version": "1.0.0",
+  "description": "Web thanh toan SePay VietQR tich hop Discord OAuth2 tu dong lay ID Discord vao noi dung chuyen khoan",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

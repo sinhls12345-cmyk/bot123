@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nạp Gói VIP — DINO CHILL OFFICIAL</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --card: #141416;
+      --border: #27272a;
+      --accent: #f97316;
+      --accent-hover: #ea580c;
+      --discord: #5865F2;
+      --discord-hover: #4752C4;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --green: #4ade80;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 16px;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .container {
+      width: 100%;
+      max-width: 960px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+    }
+    @media (max-width: 780px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(249, 115, 22, 0.15);
+      color: #fb923c;
+      border: 1px solid rgba(249, 115, 22, 0.35);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+    h1 { margin: 0 0 8px 0; font-size: 24px; font-weight: 800; }
+    .subtitle { margin: 0 0 20px 0; font-size: 14px; color: var(--muted); line-height: 1.6; }
+    .section-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #e4e4e7;
+      margin-bottom: 8px;
+    }
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    input {
+      flex: 1;
+      background: #09090b;
+      border: 1px solid #3f3f46;
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 0 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-accent:hover { background: var(--accent-hover); }
+    .btn-accent:disabled { opacity: 0.6; cursor: wait; }
+    .search-msg {
+      font-size: 12.5px;
+      margin-bottom: 12px;
+      min-height: 18px;
+      color: var(--muted);
+    }
+    .search-msg.error { color: var(--red); }
+    .search-msg.ok { color: var(--green); }
+    .results-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .player-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #09090b;
+      border: 1px solid #27272a;
+      border-radius: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+      text-align: left;
+      color: #fff;
+      width: 100%;
+      transition: border-color 0.15s;
+    }
+    .player-item:hover { border-color: var(--accent); }
+    .player-item.selected {
+      border: 2px solid var(--green);
+      background: rgba(74, 222, 128, 0.08);
+    }
+    .player-item.unlinked { opacity: 0.65; cursor: not-allowed; }
+    .player-name { font-weight: 700; font-size: 14px; }
+    .player-sub { font-size: 12px; color: var(--muted); margin-top: 2px; font-family: monospace; }
+    .player-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .player-tag.linked { background: rgba(74, 222, 128, 0.15); color: var(--green); }
+    .player-tag.no-link { background: rgba(248, 113, 113, 0.15); color: var(--red); }
+    .oauth-divider {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #09090b;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .btn-discord {
+      background: var(--discord);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn-discord:hover { background: var(--discord-hover); }
+    .vip-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 480px) {
+      .vip-grid { grid-template-columns: 1fr; }
+    }
+    .vip-card {
+      background: #09090b;
+      border: 1px solid #3f3f46;
+      border-radius: 12px;
+      padding: 16px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: #fff;
+    }
+    .vip-card:hover { border-color: var(--accent); }
+    .vip-card.active {
+      border: 2px solid var(--accent);
+      background: rgba(249, 115, 22, 0.12);
+    }
+    .vip-tag { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .vip-card.active .vip-tag { color: #fb923c; }
+    .vip-name { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+    .vip-price { font-size: 15px; font-weight: 700; color: #fb923c; }
+    .qr-panel { text-align: center; }
+    .qr-placeholder {
+      background: #09090b;
+      border: 1px dashed #3f3f46;
+      border-radius: 14px;
+      padding: 40px 20px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .qr-box {
+      background: #fff;
+      border-radius: 12px;
+      padding: 12px;
+      display: inline-block;
+      margin-bottom: 14px;
+    }
+    .qr-box img {
+      display: block;
+      max-width: 240px;
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+    }
+    .selected-pill {
+      display: inline-block;
+      background: rgba(74, 222, 128, 0.14);
+      color: var(--green);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      gap: 8px;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-label { color: var(--muted); }
+    .info-val { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .copy-btn {
+      background: #27272a;
+      color: #e4e4e7;
+      border: 1px solid #3f3f46;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: #fb923c; }
+    .note {
+      margin-top: 14px;
+      background: rgba(249, 115, 22, 0.08);
+      border: 1px solid rgba(249, 115, 22, 0.3);
+      border-radius: 10px;
+      padding: 13px 15px;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: #d4d4d8;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- CỘT TRÁI: TÌM NGƯỜI CHƠI QUA ISLEPILOT API & CHỌN GÓI VIP -->
+    <div class="card">
+      <div class="badge">DINO CHILL OFFICIAL · SEPAY VIETQR</div>
+      <h1>Nạp Gói VIP Tự Động</h1>
+      <p class="subtitle">
+        Nhập <strong>SteamID64</strong> hoặc <strong>Tên trong game</strong> để hệ thống tự động lấy
+        <strong>ID Discord</strong> đã liên kết trên IslePilot và điền sẵn vào mã QR chuyển khoản.
+      </p>
+
+      <span class="section-label">1. Tìm tài khoản của bạn (IslePilot):</span>
+      <form id="searchForm" class="search-row">
+        <input id="searchInput" type="text" placeholder="VD: 76561198637811163 hoặc [KLX] KHỦN NONG" autocomplete="off" />
+        <button id="searchBtn" type="submit" class="btn-accent">Tìm</button>
+      </form>
+      <div id="searchMsg" class="search-msg">Nhập SteamID64 hoặc tên nhân vật rồi bấm Tìm.</div>
+      <div id="resultsList" class="results-list hidden"></div>
+
+      <!-- Phương án phụ: Đăng nhập Discord OAuth2 (chỉ hiện nếu có cấu hình trong .env) -->
+      <div id="oauthBar" class="oauth-divider hidden">
+        <span id="oauthText">Hoặc đăng nhập trực tiếp bằng Discord:</span>
+        <a id="oauthBtn" class="btn-discord" href="/auth/discord">Đăng nhập Discord</a>
+      </div>
+
+      <span class="section-label">2. Chọn gói VIP:</span>
+      <div class="vip-grid">
+        <button type="button" class="vip-card active" data-pkg="VIP1" data-amount="150000">
+          <div class="vip-tag">TIÊU CHUẨN</div>
+          <div class="vip-name">VIP 1</div>
+          <div class="vip-price">150.000đ</div>
+        </button>
+        <button type="button" class="vip-card" data-pkg="VIP2" data-amount="300000">
+          <div class="vip-tag">PHỔ BIẾN</div>
+          <div class="vip-name">VIP 2</div>
+          <div class="vip-price">300.000đ</div>
+        </button>
+        <button type="button" class="vip-card" data-pkg="VIP3" data-amount="450000">
+          <div class="vip-tag">CAO CẤP</div>
+          <div class="vip-name">VIP 3</div>
+          <div class="vip-price">450.000đ</div>
+        </button>
+      </div>
+
+      <div class="note">
+        <strong style="color:#fb923c;">Lưu ý quan trọng:</strong><br />
+        • Tài khoản của bạn cần đã <strong>liên kết Discord trên IslePilot</strong> để hệ thống tự động lấy ID Discord.<br />
+        • Quét mã QR bằng app ngân hàng — số tiền và nội dung <strong style="color:#4ade80;">VIP1/VIP2/VIP3 + ID Discord</strong> được điền sẵn, tuyệt đối không sửa nội dung.<br />
+        • Nếu quá 5 phút chưa nhận được quyền lợi, vui lòng mở Ticket trên Discord kèm biên lai.
+      </div>
+    </div>
+
+    <!-- CỘT PHẢI: MÃ QR SEPAY & THÔNG TIN -->
+    <div class="card qr-panel">
+      <div id="qrPlaceholder" class="qr-placeholder">
+        Hãy nhập <strong>SteamID64</strong> hoặc <strong>Tên trong game</strong> ở bên trái để tự động lấy ID Discord và tạo mã QR SePay.
+      </div>
+
+      <div id="qrSection" class="hidden">
+        <div id="selectedPill" class="selected-pill"></div>
+        <div>
+          <div class="qr-box">
+            <img id="qrImg" alt="Mã QR SePay BIDV" />
+          </div>
+        </div>
+      </div>
+
+      <div class="info-row">
+        <span class="info-label">Ngân hàng</span>
+        <span class="info-val" id="bankLabel">BIDV</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Số tài khoản</span>
+        <span class="info-val">
+          <span id="accLabel" style="color:#fb923c;">8900395849</span>
+          <button type="button" class="copy-btn" data-copy="accLabel">Copy</button>
+        </span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Chủ tài khoản</span>
+        <span class="info-val" id="ownerLabel">LUONG KHANH SINH</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Số tiền</span>
+        <span class="info-val">
+          <span id="amountLabel">150.000 đ</span>
+          <button type="button" class="copy-btn" data-copy="amountRaw">Copy</button>
+        </span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Nội dung CK</span>
+        <span class="info-val">
+          <span id="desLabel" style="color:var(--green);">Chưa chọn tài khoản</span>
+          <button type="button" class="copy-btn" data-copy="desLabel">Copy</button>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let appConfig = {
+      bankCode: "BIDV",
+      bankDisplay: "BIDV",
+      accountNumber: "8900395849",
+      accountOwner: "LUONG KHANH SINH",
+      discordOAuthEnabled: false
+    };
+    let selectedPlayer = null; // { name, steamId, discordId, discordName }
+    let selectedPkg = "VIP1";
+    let selectedAmount = 150000;
+
+    const searchForm = document.getElementById("searchForm");
+    const searchInput = document.getElementById("searchInput");
+    const searchBtn = document.getElementById("searchBtn");
+    const searchMsg = document.getElementById("searchMsg");
+    const resultsList = document.getElementById("resultsList");
+    const qrPlaceholder = document.getElementById("qrPlaceholder");
+    const qrSection = document.getElementById("qrSection");
+    const selectedPill = document.getElementById("selectedPill");
+    const qrImg = document.getElementById("qrImg");
+    const amountLabel = document.getElementById("amountLabel");
+    const desLabel = document.getElementById("desLabel");
+
+    function updateQR() {
+      amountLabel.textContent = selectedAmount.toLocaleString("vi-VN") + " đ";
+      if (!selectedPlayer || !selectedPlayer.discordId) {
+        qrPlaceholder.classList.remove("hidden");
+        qrSection.classList.add("hidden");
+        desLabel.textContent = "Chưa chọn tài khoản";
+        return;
+      }
+
+      const des = `${selectedPkg} ${selectedPlayer.discordId}`;
+      const qrUrl = `https://qr.sepay.vn/img?acc=${encodeURIComponent(appConfig.accountNumber)}&bank=${encodeURIComponent(appConfig.bankCode)}&amount=${selectedAmount}&des=${encodeURIComponent(des)}&template=compact`;
+
+      qrPlaceholder.classList.add("hidden");
+      qrSection.classList.remove("hidden");
+      selectedPill.textContent = `✓ ${selectedPlayer.name} · Discord ID: ${selectedPlayer.discordId}`;
+      qrImg.src = qrUrl;
+      desLabel.textContent = des;
+    }
+
+    function selectPlayer(player, clickedBtn) {
+      if (!player.discordId) return;
+      selectedPlayer = player;
+      resultsList.querySelectorAll(".player-item").forEach(el => el.classList.remove("selected"));
+      if (clickedBtn) clickedBtn.classList.add("selected");
+      searchMsg.textContent = `Đã chọn ${player.name} (Discord ID: ${player.discordId}).`;
+      searchMsg.className = "search-msg ok";
+      updateQR();
+    }
+
+    searchForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const q = searchInput.value.trim();
+      if (q.length < 2) {
+        searchMsg.textContent = "Vui lòng nhập ít nhất 2 ký tự (SteamID64 hoặc tên nhân vật).";
+        searchMsg.className = "search-msg error";
+        return;
+      }
+
+      searchBtn.disabled = true;
+      searchMsg.textContent = "Đang tra cứu trên IslePilot...";
+      searchMsg.className = "search-msg";
+      resultsList.innerHTML = "";
+      resultsList.classList.add("hidden");
+
+      try {
+        const res = await fetch(`/api/lookup-player?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Lỗi tra cứu IslePilot API");
+        }
+
+        const players = data.players || [];
+        if (players.length === 0) {
+          searchMsg.textContent = "Không tìm thấy người chơi này trên IslePilot.";
+          searchMsg.className = "search-msg error";
+          return;
+        }
+
+        resultsList.classList.remove("hidden");
+        players.forEach((p) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `player-item${p.discordId ? "" : " unlinked"}`;
+          btn.innerHTML = `
+            <div>
+              <div class="player-name">${p.name}</div>
+              <div class="player-sub">${p.steamId ? `Steam: ${p.steamId}` : ""}${p.discordId ? ` · Discord: ${p.discordId}` : ""}</div>
+            </div>
+            <span class="player-tag ${p.discordId ? "linked" : "no-link"}">
+              ${p.discordId ? "Đã liên kết" : "Chưa link Discord"}
+            </span>
+          `;
+          if (p.discordId) {
+            btn.addEventListener("click", () => selectPlayer(p, btn));
+          }
+          resultsList.appendChild(btn);
+        });
+
+        // Nếu chỉ có đúng 1 kết quả và đã liên kết Discord -> tự động chọn luôn!
+        const linked = players.filter(p => p.discordId);
+        if (linked.length === 1) {
+          const firstLinkedBtn = resultsList.querySelector(".player-item:not(.unlinked)");
+          selectPlayer(linked[0], firstLinkedBtn);
+        } else if (linked.length > 1) {
+          searchMsg.textContent = `Tìm thấy ${players.length} kết quả — hãy bấm vào đúng tài khoản của bạn bên dưới.`;
+          searchMsg.className = "search-msg ok";
+        } else {
+          searchMsg.textContent = "Tài khoản này chưa liên kết Discord trên IslePilot. Vui lòng liên kết Discord trước.";
+          searchMsg.className = "search-msg error";
+        }
+      } catch (err) {
+        searchMsg.textContent = err.message;
+        searchMsg.className = "search-msg error";
+      } finally {
+        searchBtn.disabled = false;
+      }
+    });
+
+    document.querySelectorAll(".vip-card").forEach(card => {
+      card.addEventListener("click", () => {
+        document.querySelectorAll(".vip-card").forEach(c => c.classList.remove("active"));
+        card.classList.add("active");
+        selectedPkg = card.dataset.pkg;
+        selectedAmount = parseInt(card.dataset.amount, 10);
+        updateQR();
+      });
+    });
+
+    document.querySelectorAll(".copy-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const target = btn.dataset.copy;
+        const text = target === "amountRaw" ? String(selectedAmount) : document.getElementById(target).textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          const old = btn.textContent;
+          btn.textContent = "Đã copy!";
+          setTimeout(() => (btn.textContent = old), 1500);
+        } catch {
+          alert("Nội dung: " + text);
+        }
+      });
+    });
+
+    async function init() {
+      try {
+        const [cfgRes, meRes] = await Promise.all([
+          fetch("/api/config"),
+          fetch("/api/me", { credentials: "include" })
+        ]);
+        if (cfgRes.ok) {
+          appConfig = await cfgRes.json();
+          document.getElementById("bankLabel").textContent = appConfig.bankDisplay;
+          document.getElementById("accLabel").textContent = appConfig.accountNumber;
+          document.getElementById("ownerLabel").textContent = appConfig.accountOwner;
+          if (appConfig.discordOAuthEnabled) {
+            document.getElementById("oauthBar").classList.remove("hidden");
+          }
+        }
+        if (meRes.ok) {
+          const me = await meRes.json();
+          if (me.authenticated && me.user) {
+            selectedPlayer = {
+              name: me.user.username,
+              steamId: "",
+              discordId: me.user.discordId,
+              discordName: me.user.username
+            };
+            document.getElementById("oauthBar").classList.remove("hidden");
+            document.getElementById("oauthText").textContent = `Đã đăng nhập Discord: ${me.user.username}`;
+            const btn = document.getElementById("oauthBtn");
+            btn.textContent = "Đăng xuất";
+            btn.href = "/auth/logout";
+          }
+        }
+      } catch (err) {
+        console.error("Init error:", err);
+      }
+      updateQR();
+    }
+
+    init();
+  </script>
+</body>
+</html>

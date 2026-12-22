@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: dino-chill-sepay
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: ISLEPILOT_API_BASE
+        value: https://islepilot.eu/api/v1
+      - key: ISLEPILOT_API_KEY
+        sync: false
+      - key: SEPAY_BANK_CODE
+        value: BIDV
+      - key: SEPAY_BANK_DISPLAY
+        value: BIDV
+      - key: SEPAY_ACCOUNT_NUMBER
+        value: "8900395849"
+      - key: SEPAY_ACCOUNT_OWNER
+        value: LUONG KHANH SINH
+      - key: SESSION_SECRET
+        generateValue: true
