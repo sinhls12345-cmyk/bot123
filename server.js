@@ -18,7 +18,50 @@ const VIP_PACKAGES = [
   { code: "VIP3", name: "VIP 3", price: 450000 },
 ];
 
+app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
+
+// === LƯU TRẠNG THÁI GIAO DỊCH SEPAY WEBHOOK (IN-MEMORY CHỐNG TRÙNG + REALTIME STATUS) ===
+const processedWebhookIds = new Set();
+const recentPaymentsByDiscordId = new Map(); // discordId -> Array<{ txId, pkgCode, pkgName, amount, content, at }>
+
+function parseVipTransfer(content) {
+  if (!content) return null;
+  const match = String(content).match(/\b(VIP[123])\s*[-_:]?\s*(\d{17,20})\b/i);
+  if (!match) return null;
+  const pkgCode = match[1].toUpperCase();
+  const pkg = VIP_PACKAGES.find((p) => p.code === pkgCode);
+  return { pkgCode, pkg, discordId: match[2] };
+}
+
+async function notifyDiscordWebhook(record) {
+  const url = process.env.DISCORD_WEBHOOK_URL;
+  if (!url) return;
+  try {
+    await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        embeds: [
+          {
+            title: `✅ Thanh Toán Thành Công — ${record.pkgName}`,
+            color: 0xf97316,
+            fields: [
+              { name: "Discord", value: `<@${record.discordId}> (\`${record.discordId}\`)`, inline: true },
+              { name: "Gói VIP", value: record.pkgName, inline: true },
+              { name: "Số tiền", value: `${Number(record.amount).toLocaleString("vi-VN")}đ`, inline: true },
+              { name: "Nội dung CK", value: `\`${record.content}\``, inline: false },
+              { name: "Mã GD SePay", value: `\`${record.txId}\``, inline: true },
+            ],
+            timestamp: record.at,
+          },
+        ],
+      }),
+    });
+  } catch (err) {
+    console.error("[Discord Webhook] Lỗi gửi thông báo:", err.message);
+  }
+}
 
 // === TIỆN ÍCH COOKIE SESSION (CHO DISCORD OAUTH2 TÙY CHỌN) ===
 function parseCookies(req) {
@@ -332,6 +375,80 @@ app.get("/api/me", (req, res) => {
   const user = getSessionUser(req);
   if (!user) return res.json({ authenticated: false, user: null });
   return res.json({ authenticated: true, user });
+});
+
+// === 6. SEPAY WEBHOOK NHẬN THÔNG BÁO GIAO DỊCH TỨC THÌ ===
+app.post("/hooks/sepay-payment", async (req, res) => {
+  try {
+    const expectedKey = (process.env.SEPAY_WEBHOOK_API_KEY || "").trim();
+    if (expectedKey) {
+      const authHeader = String(req.headers.authorization || "").trim();
+      const valid =
+        authHeader === `Apikey ${expectedKey}` ||
+        authHeader === `Bearer ${expectedKey}` ||
+        authHeader === expectedKey;
+      if (!valid) {
+        return res.status(401).json({ success: false, message: "Unauthorized webhook key" });
+      }
+    }
+
+    const body = req.body || {};
+    const txId = String(body.id || body.referenceCode || Date.now());
+    const transferType = String(body.transferType || body.transfer_type || "in").toLowerCase();
+    const amount = Number(body.transferAmount ?? body.amount_in ?? 0);
+    const content = String(body.content || body.transaction_content || "").trim();
+
+    if (transferType !== "in") {
+      return res.status(200).json({ success: true, ignored: "not_incoming" });
+    }
+
+    if (processedWebhookIds.has(txId)) {
+      return res.status(200).json({ success: true, duplicate: true });
+    }
+    processedWebhookIds.add(txId);
+
+    const parsed = parseVipTransfer(content);
+    if (!parsed || !parsed.pkg) {
+      console.log(`[SePay Webhook] Bỏ qua GD ${txId} (không khớp cú pháp VIP): "${content}"`);
+      return res.status(200).json({ success: true, matched: false });
+    }
+
+    if (amount < parsed.pkg.price) {
+      console.warn(`[SePay Webhook] GD ${txId} thiếu tiền: nhận ${amount}đ < ${parsed.pkg.price}đ (${parsed.pkgCode} - ${parsed.discordId})`);
+      return res.status(200).json({ success: true, matched: true, status: "insufficient_amount" });
+    }
+
+    const record = {
+      txId,
+      pkgCode: parsed.pkg.code,
+      pkgName: parsed.pkg.name,
+      discordId: parsed.discordId,
+      amount,
+      content,
+      at: new Date().toISOString(),
+    };
+
+    const list = recentPaymentsByDiscordId.get(parsed.discordId) || [];
+    list.unshift(record);
+    recentPaymentsByDiscordId.set(parsed.discordId, list.slice(0, 10));
+
+    console.log(`[SePay Webhook] ✅ Xác nhận ${record.pkgCode} (${amount}đ) cho Discord ID ${record.discordId}`);
+    await notifyDiscordWebhook(record);
+
+    return res.status(200).json({ success: true, matched: true, record });
+  } catch (err) {
+    console.error("[SePay Webhook] Lỗi xử lý:", err.message);
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// === 7. API KIỂM TRA TRẠNG THÁI THANH TOÁN REALTIME CHO TRANG WEB ===
+app.get("/api/payment-status", (req, res) => {
+  const discordId = String(req.query.discordId || "").trim();
+  if (!/^\d{17,20}$/.test(discordId)) {
+    return res.json({ payments: [] });
+  }
+  return res.json({ payments: recentPaymentsByDiscordId.get(discordId) || [] });
 });
 
 app.listen(PORT, () => {
